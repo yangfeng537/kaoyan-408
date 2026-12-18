@@ -1,23 +1,34 @@
-name: 绑定自定义域名
+name: 添加自定义域名 mayang06
 on:
   workflow_dispatch:
 jobs:
   bind:
     runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      DOMAIN: mayang06.rangzijigenghao.online
     steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install --global vercel@latest
-      - name: 添加子域名并绑定
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      - name: 调用 Vercel API 添加域名
         run: |
-          echo '=== domains add kaoyan408 ==='
-          vercel domains add kaoyan408.rangzijigenghao.online kaoyan-408 --token "$VERCEL_TOKEN" 2>&1 || true
-          echo '=== domains add mayang06 ==='
-          vercel domains add mayang06.rangzijigenghao.online kaoyan-408 --token "$VERCEL_TOKEN" 2>&1 || true
-          echo '=== domains ls ==='
-          vercel domains ls --token "$VERCEL_TOKEN" 2>&1 || true
-          echo '=== project domains (inspect) ==='
-          vercel project inspect kaoyan-408 --token "$VERCEL_TOKEN" 2>&1 | head -40 || true
+          set -x
+          TEAMS=$(curl -sS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v2/teams")
+          echo "$TEAMS" | head -c 600; echo
+          TEAM_ID=$(echo "$TEAMS" | jq -r '.teams[]? | select(.slug=="mayang1") | .id' | head -n1)
+          echo "TEAM_ID=$TEAM_ID"
+          echo '=== POST /v10/projects/kaoyan-408/domains ==='
+          curl -sS -X POST "https://api.vercel.com/v10/projects/kaoyan-408/domains?teamId=$TEAM_ID" \
+            -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"name\":\"$DOMAIN\"}" | tee /tmp/add.json; echo
+          echo '=== GET /v9/projects/kaoyan-408/domains ==='
+          curl -sS "https://api.vercel.com/v9/projects/kaoyan-408/domains?teamId=$TEAM_ID" \
+            -H "Authorization: Bearer $VERCEL_TOKEN" | head -c 2000; echo
+          echo '=== GET domain config ==='
+          curl -sS "https://api.vercel.com/v6/domains/$DOMAIN/config?teamId=$TEAM_ID" -H "Authorization: Bearer $VERCEL_TOKEN" | head -c 1500; echo
+          echo '=== inspect ==='
+          curl -sS "https://api.vercel.com/v5/domains/$DOMAIN?teamId=$TEAM_ID" -H "Authorization: Bearer $VERCEL_TOKEN" | head -c 1500; echo
+      - name: 绑定别名
+        run: |
+          TEAMS=$(curl -sS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v2/teams")
+          TEAM_ID=$(echo "$TEAMS" | jq -r '.teams[]? | select(.slug=="mayang1") | .id' | head -n1)
+          echo '=== alias set via CLI ==='
+          npx --yes vercel@latest alias set kaoyan-408-nine.vercel.app "$DOMAIN" --token "$VERCEL_TOKEN" --scope mayang1 2>&1 | tail -5 || true
