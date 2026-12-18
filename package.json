@@ -1,0 +1,17 @@
+{
+  "name": "kaoyan-408",
+  "version": "1.0.0",
+  "private": true,
+  "description": "马杨考408上211 · 考研备考助手（Express 后端 + 原生 JS 前端，Supabase 云数据库 / 本地 JSON 双存储，可部署到 Vercel）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
