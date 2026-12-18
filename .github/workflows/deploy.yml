@@ -35,12 +35,12 @@ jobs:
           URL=$(printf '%s\n' "$OUT" | grep -Eo 'https://[A-Za-z0-9._-]+\.vercel\.app' | tail -n 1)
           echo "deployment_url=$URL" >> "$GITHUB_OUTPUT"
 
-      - name: 绑定自定义域名 kaoyan408.rangzijigenghao.online
+      - name: 绑定自定义域名 mayang06.rangzijigenghao.online
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOY_URL: ${{ steps.vercel.outputs.deployment_url }}
         run: |
           set -euo pipefail
           if [ -z "$DEPLOY_URL" ]; then echo "未解析到部署地址，跳过域名绑定"; exit 0; fi
-          vercel alias set "$DEPLOY_URL" "kaoyan408.rangzijigenghao.online" --token "$VERCEL_TOKEN" \
-            || echo "::warning::自定义域名别名绑定失败（域名可能不在该账号下），可先用 vercel.app 地址访问"
+          vercel alias set "$DEPLOY_URL" "mayang06.rangzijigenghao.online" --token "$VERCEL_TOKEN" \
+            || echo "::warning::自定义域名别名绑定失败（域名可能还没在 Vercel 生效），可先用 vercel.app 地址访问"
