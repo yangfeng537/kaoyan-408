@@ -1,0 +1,23 @@
+name: 绑定自定义域名
+on:
+  workflow_dispatch:
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --global vercel@latest
+      - name: 添加子域名并绑定
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          echo '=== domains add kaoyan408 ==='
+          vercel domains add kaoyan408.rangzijigenghao.online kaoyan-408 --token "$VERCEL_TOKEN" 2>&1 || true
+          echo '=== domains add mayang06 ==='
+          vercel domains add mayang06.rangzijigenghao.online kaoyan-408 --token "$VERCEL_TOKEN" 2>&1 || true
+          echo '=== domains ls ==='
+          vercel domains ls --token "$VERCEL_TOKEN" 2>&1 || true
+          echo '=== project domains (inspect) ==='
+          vercel project inspect kaoyan-408 --token "$VERCEL_TOKEN" 2>&1 | head -40 || true
