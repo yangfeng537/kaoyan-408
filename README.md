@@ -1,6 +1,9 @@
 # 马杨考408上211 · 考研备考助手
 
-面向 **计算机专硕（政治 101 + 英语二 204 + 数学二 302 + 408）** 的全栈备考网页：Express 后端 + 原生 JS 前端，数据保存在本地 `data/db.json`，零数据库配置，`npm start` 即可使用。
+面向 **计算机专硕（政治 101 + 英语二 204 + 数学二 302 + 408）** 的全栈备考网页：Express 后端 + 原生 JS 前端。
+
+- **线上版（随时可访问）**：<https://mayang06.rangzijigenghao.online>（备用：<https://kaoyan-408-nine.vercel.app>）——代码在 GitHub `yangfeng537/kaoyan-408`，由 GitHub Actions 自动部署到 Vercel，数据存 Supabase 云数据库。
+- **本地版**：`npm start` 后打开 <http://localhost:3000>，数据存 `data/db.json`（设置 `KAOYAN_STORAGE=local` 可强制走本地文件）。
 
 ## 一、功能一览
 
@@ -80,7 +83,38 @@ $env:PORT=3001; npm start
 
 然后访问 <http://localhost:3001>。
 
-## 四、后端接口（/api）
+## 四、线上部署（GitHub + Supabase + Vercel）
+
+```
+本机改代码 → git push / 上传到 GitHub 仓库 yangfeng537/kaoyan-408
+           → GitHub Actions（.github/workflows/deploy.yml）自动执行 vercel deploy --prod
+           → 线上 https://mayang06.rangzijigenghao.online
+           → 数据读写走 Supabase REST（public.kaoyan_state 表第 1 行的 data 字段）
+```
+
+1. **GitHub 仓库**：<https://github.com/yangfeng537/kaoyan-408>（公开）。以后每次 `git push` 到 `main` 分支，或到 Actions 页面手动点「Run workflow」，都会自动重新部署。
+2. **Vercel 令牌**：仓库 Settings → Secrets and variables → Actions 里已配置 `VERCEL_TOKEN`，Actions 里的 Vercel CLI 用它登录账号 `mayang1` 部署项目 `kaoyan-408`。
+3. **Vercel 配置**：根目录 `api/index.js` 是 Serverless 入口（Express 路由挂在 `/api`），`vercel.json` 里把 `/api/*` 重写到它，并把 `public/` 作为静态站点目录。
+4. **Supabase 数据表**：`src/db.js` 默认云模式，读写 `https://upmsmvtgqcedgcmmfert.supabase.co/rest/v1/kaoyan_state`（用的是公开 publishable key，可放仓库）。如果换新 Supabase 项目，先删表重建，再在 SQL Editor 执行：
+
+   ```sql
+   create table if not exists public.kaoyan_state (
+     id int primary key,
+     data jsonb not null default '{}'::jsonb,
+     updated_at timestamptz not null default now()
+   );
+   alter table public.kaoyan_state enable row level security;
+   grant select, insert, update, delete on public.kaoyan_state to anon;
+   drop policy if exists "kaoyan_state_all_anon" on public.kaoyan_state;
+   create policy "kaoyan_state_all_anon" on public.kaoyan_state for all to anon using (true) with check (true);
+   ```
+
+   也可以用环境变量 `SUPABASE_URL` / `SUPABASE_KEY`（或 `SUPABASE_ANON_KEY`）/ `SUPABASE_TABLE` 覆盖默认值。
+5. **自定义域名**：`mayang06.rangzijigenghao.online` 在 Vercel 项目 `kaoyan-408` 的 Domains 里添加，DNS 需要 `CNAME mayang06 → 360c1971c1a36de2.vercel-dns-017.com.` 和 TXT `_vercel → vc-domain-verify=mayang06.rangzijigenghao.online,8ca63c1f088685029b2a`。
+
+> 本地调试时如果不想动云端数据：PowerShell 里 `$env:KAOYAN_STORAGE='local'; npm start`。
+
+## 五、后端接口（/api）
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
@@ -101,16 +135,17 @@ $env:PORT=3001; npm start
 
 所有接口出错时返回 `{ "error": "原因" }` 和 400 / 404 状态码。
 
-## 五、数据与备份
+## 六、数据与备份
 
 - 数据文件：`data/db.json`，**删除该文件并重启服务即可恢复初始状态**（26 章知识点会重新生成）。
 - 备份 / 换电脑：「设置 → 导出全部数据（JSON）」。
 - 想在另一台电脑还原：把导出的文件改名为 `db.json` 放进 `data/` 目录后重启。
 
-## 六、常见问题
+## 七、常见问题
 
 - **打不开 / 提示「无法连接后端服务」**：说明服务没在运行（后台进程不会常驻）。双击 `启动网站.bat` 或重新执行 `npm start`，保持那个窗口开着；访问的是 `http://localhost:3000` 而不是直接双击 `index.html`（前端用 ES Module + 相对路径 `/api`，必须通过服务访问）。
 - **提示端口被占用**：说明服务已经开着一个了，直接用浏览器打开 <http://localhost:3000> 即可，或先关掉旧的窗口。
 - **改了页面没变化**：按 `Ctrl + F5` 强制刷新。
-- **想部署到 Vercel？** 本地 JSON 文件在 Vercel 的无服务器环境里不可写。需要把 `src/db.js` 换成 Supabase / 其他云数据库（把 `load/save` 改成异步读写即可，接口层不用动）。
+- **线上版提示「连接云数据库（Supabase）失败」**：说明 Supabase 的 `kaoyan_state` 表还没建，或网络访问不了 supabase.co，按第四节第 4 步在 SQL Editor 执行建表语句。
+- **线上版怎么更新**：把新代码推到 GitHub 的 `main` 分支即可，GitHub Actions 会自动重新部署（约 1 分钟）。
 - **考试日期**：默认按 2028 级考研（2027-12-18 周六）预估，正式通知出来后到「设置」里改。
