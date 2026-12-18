@@ -1,0 +1,20 @@
+name: 线上冒烟测试
+on:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 验证首页 + API + 读写
+        run: |
+          B="https://kaoyan-408-nine.vercel.app"
+          echo "== GET /"; curl -sS -m 30 -o /tmp/o -w 'HTTP %{http_code} size=%{size_download}\n' "$B/"; grep -o '<title>[^<]*' /tmp/o
+          echo "== GET /api/overview"; curl -sS -m 30 "$B/api/overview" | head -c 700; echo
+          echo "== GET /api/settings"; curl -sS -m 30 "$B/api/settings" | head -c 300; echo
+          echo "== POST /api/tasks"; curl -sS -m 30 -X POST "$B/api/tasks" -H 'Content-Type: application/json' -d '{"title":"部署验证任务","subject":"cs","date":"2026-12-19","planMinutes":30}' | tee /tmp/task.json | head -c 300; echo
+          TID=$(python3 -c "import json;print(json.load(open('/tmp/task.json')).get('id',''))" 2>/dev/null)
+          echo "task id=$TID"
+          echo "== GET /api/overview (after create)"; curl -sS -m 30 "$B/api/overview" | head -c 700; echo
+          echo "== DELETE /api/tasks/$TID"; curl -sS -m 30 -X DELETE "$B/api/tasks/$TID" -w '\nHTTP %{http_code}\n' | head -c 200
+          echo "== GET /api/knowledge (size)"; curl -sS -m 30 "$B/api/knowledge" -o /tmp/k -w 'HTTP %{http_code} size=%{size_download}\n'
+          echo "== GET /api/export"; curl -sS -m 30 "$B/api/export" -o /tmp/e -w 'HTTP %{http_code} size=%{size_download}\n'
