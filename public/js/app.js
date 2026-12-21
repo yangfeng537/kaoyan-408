@@ -3,7 +3,7 @@
  * 负责：主题切换、侧边栏外壳、hash 路由、顶栏刷新
  */
 
-import { api } from './api.js';
+import { api, getToken, setToken, clearToken } from './api.js';
 import { h, clear, cnDate } from './ui.js';
 import { renderDashboard } from './views/dashboard.js';
 import { renderPlan } from './views/plan.js';
@@ -39,6 +39,11 @@ function toggleTheme() {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   localStorage.setItem('kaoyan-theme', next);
   applyTheme(next);
+}
+
+function logout() {
+  clearToken();
+  location.reload();
 }
 
 /* ==================== 顶栏 ==================== */
@@ -104,10 +109,59 @@ async function renderRoute() {
   window.scrollTo({ top: 0 });
 }
 
+/* ==================== 登录页 ==================== */
+
+function renderLogin() {
+  const app = document.getElementById('app');
+  app.classList.add('login-mode');
+  clear(app);
+
+  const errBox = h('div', { class: 'login-error', id: 'login-error' });
+  const accInput = h('input', { class: 'input', id: 'login-account', type: 'text', autocomplete: 'username', placeholder: '请输入账号' });
+  const pwdInput = h('input', { class: 'input', id: 'login-password', type: 'password', autocomplete: 'current-password', placeholder: '请输入密码' });
+  const btn = h('button', { class: 'btn btn-primary', type: 'button', id: 'login-btn' }, '登录');
+
+  async function submit() {
+    errBox.textContent = '';
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+    try {
+      const r = await api.login(accInput.value, pwdInput.value);
+      setToken(r.token);
+      boot();
+    } catch (e) {
+      errBox.textContent = (e && e.message) || '登录失败，请重试';
+      btn.disabled = false;
+      btn.textContent = '登录';
+    }
+  }
+
+  btn.addEventListener('click', submit);
+  accInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') pwdInput.focus(); });
+  pwdInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); });
+
+  const card = h(
+    'div',
+    { class: 'login-card' },
+    h('div', { class: 'login-brand' },
+      h('div', { class: 'brand-logo' }, '408'),
+      h('div', { class: 'login-name' }, '马杨考408上211'),
+      h('div', { class: 'login-sub' }, '考研备考助手')
+    ),
+    h('div', { class: 'field' }, h('label', {}, '账号'), accInput),
+    h('div', { class: 'field' }, h('label', {}, '密码'), pwdInput),
+    errBox,
+    btn
+  );
+  app.append(h('div', { class: 'login-wrap' }, card));
+  accInput.focus();
+}
+
 /* ==================== 外壳与启动 ==================== */
 
 function buildShell() {
   const app = document.getElementById('app');
+  app.classList.remove('login-mode');
 
   const sidebar = h(
     'aside',
@@ -134,7 +188,8 @@ function buildShell() {
       'div',
       { class: 'sidebar-foot' },
       h('button', { class: 'theme-btn', id: 'theme-btn', type: 'button', onclick: toggleTheme }, '☾ 切换为深色'),
-      h('div', { class: 'sidebar-note' }, '数据保存在本地 data/db.json')
+      h('button', { class: 'btn-ghost logout-btn', type: 'button', onclick: logout }, '退出登录'),
+      h('div', { class: 'sidebar-note' }, '数据保存在云数据库')
     )
   );
 
@@ -160,9 +215,14 @@ function buildShell() {
 async function boot() {
   initTheme();
   const app = document.getElementById('app');
+  if (!getToken()) {
+    renderLogin();
+    return;
+  }
   try {
     state.meta = await api.meta();
   } catch (err) {
+    if (err && err.unauthorized) { renderLogin(); return; }
     clear(app);
     app.append(
       h(
