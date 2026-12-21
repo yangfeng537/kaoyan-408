@@ -29,6 +29,7 @@
 const express = require('express');
 const store = require('./db');
 const { SUBJECTS, CS_PARTS, findSubject } = require('./seed');
+const { loginHandler, authMiddleware } = require('./auth');
 
 const router = express.Router();
 
@@ -43,6 +44,12 @@ for (const method of ['get', 'post', 'put', 'patch', 'delete', 'use']) {
     return typeof path === 'function' ? original(wrapAsync(path)) : original(path, ...wrapped);
   };
 }
+
+/* ==================== 登录鉴权 ==================== */
+
+// 登录接口不校验令牌；其余 /api 接口都必须带有效令牌
+router.post('/login', loginHandler);
+router.use(authMiddleware);
 
 /* ==================== 工具函数 ==================== */
 
