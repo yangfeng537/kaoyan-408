@@ -145,7 +145,7 @@ function renderLogin() {
     { class: 'login-card' },
     h('div', { class: 'login-brand' },
       h('div', { class: 'brand-logo' }, '408'),
-      h('div', { class: 'login-name' }, '马杨考408上211'),
+      h('div', { class: 'login-name' }, '考408上211'),
       h('div', { class: 'login-sub' }, '考研备考助手')
     ),
     h('div', { class: 'field' }, h('label', {}, '账号'), accInput),
@@ -170,7 +170,7 @@ function buildShell() {
       'div',
       { class: 'brand' },
       h('div', { class: 'brand-logo' }, '408'),
-      h('div', { class: 'brand-text' }, h('div', { class: 'brand-name' }, '马杨考408上211'), h('div', { class: 'brand-sub' }, '考研备考助手'))
+      h('div', { class: 'brand-text' }, h('div', { class: 'brand-name' }, '考408上211'), h('div', { class: 'brand-sub' }, '考研备考助手'))
     ),
     h(
       'nav',
