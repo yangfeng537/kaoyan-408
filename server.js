@@ -39,7 +39,7 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log('');
   console.log('  ┌────────────────────────────────────────────┐');
-  console.log('  │   马杨考408上211 · 考研备考助手 已启动      │');
+  console.log('  │   考408上211 · 考研备考助手 已启动          │');
   console.log(`  │   本机访问： http://localhost:${PORT}         │`);
   console.log('  │   按 Ctrl + C 停止服务                      │');
   console.log('  └────────────────────────────────────────────┘');
