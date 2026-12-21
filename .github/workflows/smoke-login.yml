@@ -1,0 +1,27 @@
+name: 临时线上登录校验
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 线上接口登录校验
+        run: |
+          set -euo pipefail
+          B="https://kaoyan-408-nine.vercel.app"
+          echo "== 首页 =="
+          curl -sS -m 30 -o /tmp/home.html -w 'HTTP %{http_code} size=%{size_download}\n' "$B/"
+          grep -o '<title>[^<]*' /tmp/home.html
+          echo "== 未登录访问 meta =="
+          curl -sS -m 30 -o /tmp/a -w 'HTTP %{http_code}\n' "$B/api/meta"; cat /tmp/a; echo
+          echo "== 错误密码 =="
+          curl -sS -m 30 -o /tmp/b -w 'HTTP %{http_code}\n' -X POST "$B/api/login" -H 'Content-Type: application/json' -d '{"account":"19837614350","password":"wrong"}'; cat /tmp/b; echo
+          echo "== 正确登录 =="
+          curl -sS -m 30 -o /tmp/c -w 'HTTP %{http_code}\n' -X POST "$B/api/login" -H 'Content-Type: application/json' -d '{"account":"19837614350","password":"411525My4350"}'; cat /tmp/c; echo
+          TOKEN=$(python3 -c "import json;print(json.load(open('/tmp/c')).get('token',''))")
+          echo "token=$TOKEN"
+          echo "== 带令牌访问 meta =="
+          curl -sS -m 30 -o /tmp/d -w 'HTTP %{http_code} size=%{size_download}\n' "$B/api/meta" -H "Authorization: Bearer $TOKEN"
+          echo "== 带令牌访问 overview =="
+          curl -sS -m 30 -o /tmp/e -w 'HTTP %{http_code} size=%{size_download}\n' "$B/api/overview" -H "Authorization: Bearer $TOKEN"
