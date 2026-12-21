@@ -377,3 +377,17 @@ button { font-family: inherit; cursor: pointer; }
   .hero-num { font-size: 36px; }
   .timer-time { font-size: 44px; }
 }
+
+/* ==================== 登录页 ==================== */
+
+#app.login-mode { display: block; }
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.login-card { width: min(360px, 100%); display: flex; flex-direction: column; gap: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 30px 26px; box-shadow: var(--shadow); }
+.login-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 6px; text-align: center; }
+.login-brand .brand-logo { width: 52px; height: 52px; flex-basis: 52px; border-radius: 15px; font-size: 19px; }
+.login-name { font-size: 16px; font-weight: 700; }
+.login-sub { font-size: 12px; color: var(--muted); }
+.login-error { color: var(--danger); font-size: 13px; min-height: 18px; }
+.login-card .btn-primary { justify-content: center; width: 100%; }
+.logout-btn { border: 1px solid var(--border); background: var(--panel-2); color: var(--text-2); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+.logout-btn:hover { color: var(--danger); border-color: var(--danger); }
