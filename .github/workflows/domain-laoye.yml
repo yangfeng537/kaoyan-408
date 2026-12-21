@@ -1,0 +1,34 @@
+name: 临时配置 laoye 域名
+on:
+  workflow_dispatch:
+
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TEAM_ID: team_wC6Lj3AeUnlLWQ0zP9SiA3In
+      PROJECT: kaoyan-408
+      DOMAIN: laoye.rangzijigenghao.online
+    steps:
+      - name: 添加域名到 Vercel 项目
+        run: |
+          set -euo pipefail
+          CODE=$(curl -sS -m 30 -o /tmp/add.json -w '%{http_code}' -X POST \
+            "https://api.vercel.com/v10/projects/${PROJECT}/domains?teamId=${TEAM_ID}" \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" -H "Content-Type: application/json" \
+            -d "{\"name\":\"${DOMAIN}\"}")
+          echo "add_http=$CODE"
+          echo "add_body=$(cat /tmp/add.json)"
+      - name: 列出项目域名
+        run: |
+          set -euo pipefail
+          curl -sS -m 30 "https://api.vercel.com/v10/projects/${PROJECT}/domains?teamId=${TEAM_ID}" \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" -o /tmp/list.json
+          echo "list_body=$(cat /tmp/list.json)"
+      - name: 取 DNS 配置建议
+        run: |
+          set -euo pipefail
+          curl -sS -m 30 "https://api.vercel.com/v6/domains/${DOMAIN}/config?teamId=${TEAM_ID}" \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" -o /tmp/config.json
+          echo "config_body=$(cat /tmp/config.json)"
